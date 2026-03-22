@@ -1,6 +1,6 @@
-PYTHON ?= python3
+PYTHON ?= python
 
-.PHONY: setup pipeline dashboard clean help
+.PHONY: setup pipeline dashboard help
 
 help:
 	@echo "Available targets:"

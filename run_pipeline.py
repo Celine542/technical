@@ -14,9 +14,9 @@ def run_command(cmd):
         pass
 
 def main():
-    run_command("python3 load_data.py")
+    run_command("python load_data.py")
     
-    run_command("python3 analysis.py")
+    run_command("python analysis.py")
 
 if __name__ == "__main__":
     main()

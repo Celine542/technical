@@ -254,7 +254,7 @@ def data_subset_analysis(baseline_df, output_dir):
 
 # b cell question 
 
-def query_baseline_data_for_b_cell(db_path):
+def query_baseline_data_for_b_cell_PBMC(db_path):
     """
     Query database for baseline melanoma PBMC samples from miraclib-treated patients
     Includes project information, response, gender, and, cell counts
@@ -294,6 +294,45 @@ def query_baseline_data_for_b_cell(db_path):
     
     return df
 
+def query_baseline_data_for_b_cell_all(db_path):
+    """
+    Query database for baseline melanoma PBMC samples from miraclib-treated patients
+    Includes project information, response, gender, and, cell counts
+    """
+    
+    conn = sqlite3.connect(db_path)
+    
+    query = """
+    SELECT 
+        s.sample_name,
+        s.subject_id,
+        s.response,
+        s.time_from_treatment_start,
+        p.project_name,
+        sub.sex,
+        sub.age,
+        s.b_cell,                                   
+        c.condition_name,
+        t.treatment_name,
+        st.sample_type_name
+    FROM samples s
+    JOIN subjects sub ON s.subject_id = sub.subject_id
+    JOIN projects p ON s.project_id = p.project_id
+    JOIN conditions c ON sub.condition_id = c.condition_id
+    JOIN treatments t ON s.treatment_id = t.treatment_id
+    JOIN sample_types st ON s.sample_type_id = st.sample_type_id
+    WHERE c.condition_name = 'melanoma'
+        AND t.treatment_name = 'miraclib'
+        AND s.time_from_treatment_start = 0
+        AND s.response IN ('yes', 'no')
+    ORDER BY p.project_name, s.subject_id
+    """
+    
+    df = pd.read_sql_query(query, conn)
+    conn.close()
+    
+    return df
+
 def answer_b_cell_question(baseline_b_cell_df):
     """
     Answer: Considering Melanoma males, what is the average number of B cells 
@@ -302,8 +341,8 @@ def answer_b_cell_question(baseline_b_cell_df):
     
     # Filter: Melanoma (already filtered) PBMC (already filtered), males, responders, baseline (time=0 already filtered)
     male_responders = baseline_b_cell_df[
-        (baseline_df['sex'] == 'M') & 
-        (baseline_df['response'] == 'yes')
+        (baseline_b_cell_df['sex'] == 'M') & 
+        (baseline_b_cell_df['response'] == 'yes')
     ]
     
     #Fet unique subjects
@@ -312,9 +351,8 @@ def answer_b_cell_question(baseline_b_cell_df):
     # Calculate average B cells
     avg_b_cells = unique_subjects['b_cell'].mean()
     rounded_avg_b_cells = round(avg_b_cells, 2)
-    print(f"Average B Cells: {rounded_avg_b_cells}")
     
-    return round(avg_b_cells)
+    return rounded_avg_b_cells
 
 
 
@@ -381,10 +419,18 @@ if __name__ == "__main__":
         sys.exit(1)
     
     try:
-        b_cell = query_baseline_data_for_b_cell(db_path)
-        b_cell.to_csv(output_dir /'b_cell.csv')
+        # PBMC only
+        b_cell_pbmc = query_baseline_data_for_b_cell_PBMC(db_path)
+        b_cell_pbmc.to_csv(output_dir /'b_cell_PBMC.csv')
+        result_b_cell_pbmc = answer_b_cell_question(b_cell_pbmc)
+        
+        # PBMC and WB (all sample types)
+        b_cell_all = query_baseline_data_for_b_cell_all(db_path)
+        b_cell_all.to_csv(output_dir /'b_cell_PBMC_WB.csv')
+        result_b_cell_all = answer_b_cell_question(b_cell_all)
 
-        answer_b_cell_question(b_cell)
+        print(f"B cell answer for PBMC ONLY, {result_b_cell_pbmc}")
+        print(f"B cell answer for PBMC AND WB, {result_b_cell_all}")
 
     except Exception as e:
         print(f"Error in B cell query")
