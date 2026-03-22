@@ -373,7 +373,7 @@ def server(input, output, session):
         result = f"""
         Statistical Summary: 
         P-value: {p_value:.4f},
-        {significance} difference (p {'<' if p_value < 0.05 else '>='} 0.05)
+        {significance} (p {'<' if p_value < 0.05 else '>='} 0.05)
         """
 
         return result
